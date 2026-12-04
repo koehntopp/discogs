@@ -33,21 +33,19 @@ only through `artwork.rebuild`, which runs after an inspector edit or a run on o
 - Docs, same commit: `SPEC.md`, `docs/adr/0005-...md` section 1, `README.md`, `docs/tag-schema.md` not
   affected. Tests in a temp directory with synthetic FLACs carrying pictures.
 
-### 2. Tagwright repository: ADR 0122 (supersedes in part 0104 and 0105)
+### 2. Tagwright repository: no change needed (checked 2026-12-04)
 
-- The watcher's full pass (first pass after a start, daily sweep, Re-analyze, Apply on) compares each
-  library album's cover files with the set `artwork.sidecar_names` derives from the embedded pictures
-  (per disc folder, box cover) and writes every missing file, all types, not only the front. Nothing
-  existing is overwritten and nothing is removed. An album whose set is complete is still not read
-  more than the cheap listing needs.
-- Result: after any deletion or reorganization (bliss, a manual delete, an interrupted write) the
-  folder is complete again at the next pass; no manual rebuild of 830 albums.
-- Tests with synthetic albums (ADR 0035), a `CHANGELOG.md` entry, and the README table of the ADRs.
-  `../tagwright-macos` follows the ADRs and must be ported.
+An earlier version of this plan proposed an ADR 0122 because the full pass was thought to restore only
+the front cover. It does not: `_backfill_art` (`library/watcher.py`) calls `artwork.export`, which
+writes every missing file of every type, and skips only an album that has `folder.jpg` and
+`Artwork/00 front.jpg` in every folder with tracks. `TestCoverBackfill` already covers an album whose
+`folder.jpg` stays while `Artwork/` is missing. bliss.py uses the same completeness check (`restore`),
+so the two behave the same. The one gap both share: an album with `folder.jpg` and `00 front.jpg` but a
+missing back or booklet file is not detected without reading the pictures.
 
 ### 3. One-off repair
 
-After 2 is deployed, trigger Re-analyze in Tagwright to restore the deleted `Artwork/` folders; check
+Run `bliss.py --full` (or Re-analyze in Tagwright) to restore the deleted `Artwork/` folders; check
 two albums (one single disc, one box) against their embedded pictures before and after.
 
 ## Open points
@@ -62,6 +60,5 @@ two albums (one single disc, one box) against their embedded pictures before and
      new endpoint; one implementation, bliss needs Tagwright running).
   Recommendation: a, with a sync check, because both programs stay standalone.
 
-- Order: do 1 first (stops further loss), then 2, then 3. All three need your approval.
 - Cost of the pass: it opens the audio files of albums whose cover-file set is incomplete; for the 830
   deleted albums that is one full read of the library's embedded pictures, as the 2026-11 backfill did.
