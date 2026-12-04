@@ -48,6 +48,8 @@ We establish the following architectural rules for library organization, MP3 mir
   * Snapshot file lists (`flac_files = [str(PurePosixPath(p)) for p in ...]`) MUST be pre-buffered before move loops to prevent live generator re-discovery of moved files.
   * Target collision protection: `bliss.py` refuses to move a file if `tobefullname` already exists.
 
+* **Cover Files (`folder.jpg`, `Artwork/`)**: `bliss.py` is the command line version of Tagwright and handles cover files as Tagwright does (Tagwright ADR 0090, 0091, 0098, 0104, 0105). Embedded pictures are the only source of artwork; the files are derived copies and are never moved. After the moves and `removedirs`, `restore_artwork()` writes the missing files from the pictures (the albums touched in the run, every album with `--full`), never overwriting one and not reading an album that has `folder.jpg` and `Artwork/00 front.jpg` in each folder with tracks. `removedirs` skips an `Artwork/` whose parent still has music. The code is `artwork.py`, a copy of Tagwright's `pipeline/artwork.py` (each repository stays self-contained); `check_artwork_sync.py` fails when the copy drifts. This replaced the cleanup deleting every `Artwork/` folder of the library on 2026-12-04.
+
 * **Subcommand Execution Modes**:
   * `--ingest DIR`: Ingests files from `DIR` into `flacroot`, reorganizes them, and cleans up empty source directories.
   * `--full`: Scans entire `flacroot` recursively.

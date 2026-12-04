@@ -374,9 +374,11 @@ Log output: one `Moved album <Artist>/<Album> (<n> tracks)` line per album that 
 
 Paths are compared case-sensitively (after NFD normalisation): a folder or file whose name differs from the tags only in case (`Chris_De_Burgh` vs tag `Chris de Burgh`) is renamed in place via a temporary name, because a case-insensitive share reports `[Errno 17]` for a plain mkdir or move. If two files of one run spell the same folder differently (up to case), the first spelling wins and the others are skipped with a warning; fix the tags.
 
-**Tags read:** `TITLE`, `ALBUM`, `ALBUMARTIST`, `DISCNUMBER`, `TRACKNUMBER`
+**Cover files.** bliss.py is the command line version of Tagwright and treats cover files the way Tagwright does (Tagwright ADR 0090, 0091, 0098, 0104, 0105): the pictures embedded in the FLACs are the only source of artwork, and `folder.jpg` plus `Artwork/` (`00 front.jpg`, `01 back.jpg`, `NN booklet-NN.jpg`, `NN disc.jpg`; one set per folder with tracks, so per `Disc N` folder too, the box cover in the box folder) are copies derived from them. bliss.py never moves them. After the moves and the empty-directory cleanup, `restore_artwork()` writes the files an album is missing: the albums that received files in this run, or with `--full` every album. A file that exists is never overwritten, and an album that has `folder.jpg` and `Artwork/00 front.jpg` in every folder with tracks is not read. The cleanup (`removedirs`) skips an `Artwork/` folder whose parent still has music; leftover cover files of a folder emptied by a move are removed with it, and are written again in the new folder. The code is `artwork.py`, a copy of the cover-file part of Tagwright's `pipeline/artwork.py`; `uv run check_artwork_sync.py` compares the two (default `../tagwright/pipeline/artwork.py`). Dependency: Pillow.
 
-**Tags written:** none
+**Tags read:** `TITLE`, `ALBUM`, `ALBUMARTIST`, `DISCNUMBER`, `TRACKNUMBER`, and the embedded pictures (cover files)
+
+**Tags written:** none (cover files are written beside the tracks, never into them)
 
 **External tools:** `ffmpeg` with `libmp3lame` (required for `--mp3`).
 

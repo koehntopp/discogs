@@ -137,7 +137,7 @@ All config values are also editable via the Settings modal in the web UI.
    - `dot_clean`: Strips macOS `.DS_Store` / `._*` AppleDouble junk.
    - Parallel tasks: `calculate_dr` (DR scores), `rsgain` (ReplayGain tags), `calculate_fp` (AcoustID fingerprints).
    - Sequential tasks: `fixtags` (Discogs metadata enrichment & player date tags), `update_lyrics` (LrcLib.net lyrics download).
-4. **Organise & Mirror (`bliss.py`)**: Run `./bliss.py` to move FLACs into `Artist/Album/track.flac` structure in `flacroot` (multi-disc albums get `Disc N` subfolders, which Roon uses for box sets) (with non-destructive overwrite protection) and generate optional MP3 mirrors.
+4. **Organise & Mirror (`bliss.py`)**: Run `./bliss.py` to move FLACs into `Artist/Album/track.flac` structure in `flacroot` (multi-disc albums get `Disc N` subfolders, which Roon uses for box sets) (with non-destructive overwrite protection), write missing `folder.jpg` / `Artwork/` cover files from the embedded pictures (as Tagwright does) and generate optional MP3 mirrors.
 5. **Browse & Manage (`webui.py`)**: Use the FastAPI/HTMX web UI to browse, search, and manage the library.
 
 ## Scripts
@@ -147,7 +147,8 @@ All config values are also editable via the Settings modal in the web UI.
 | `webui.py` | Web interface (FastAPI + HTMX) |
 | `nzbfix.py` | Pipeline orchestrator (`dot_clean` → `calculate_dr` / `rsgain` / `calculate_fp` → `fixtags` → `update_lyrics`) |
 | `fixtags.py` | Discogs API tag enrichment & date tag mapping |
-| `bliss.py` | File organisation + MP3 sync (with overwrite protection) |
+| `bliss.py` | File organisation + MP3 sync (with overwrite protection); restores `folder.jpg` and `Artwork/` from the embedded pictures like Tagwright |
+| `check_artwork_sync.py` | Checks `artwork.py` (cover files) against Tagwright's copy |
 | `album_list.py` | Album inventory scan → CSV + DR chart (the web UI no longer uses it: its album list comes from Tagwright, ADR 0011) |
 | `disc_layout.py` | Shared helpers for the `Disc N` folder layout of multi-disc albums (no CLI) |
 | `update_lyrics.py` | Parallel lyrics fetch from lrclib.net (8 workers, one lrclib request at a time, adaptive pacing, retries failed tracks, warns when nothing is found; marks tracks tagged `LYRICS_LANGUAGE=zxx` instrumental without asking lrclib) |

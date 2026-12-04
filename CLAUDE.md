@@ -148,6 +148,8 @@ Avoid `Any`. If it's genuinely necessary, add a comment saying why.
 - `lrc_format.py`: Shared LRC id-tag/header formatting (no CLI) — imported by `update_lyrics.py`, `lrc_fix.py`, and `lrc_count.py`.
 - `musicbrainz_client.py`: MusicBrainz release lookup for the per-track sung languages (no CLI, cached, 1 request/s) — imported by `fixtags.py`. ADR 0002 §5b.
 - `lrclib_client.py`: Shared lrclib.net client identification (`User-Agent` + public `Lrclib-App-Id`, no CLI) — imported by `update_lyrics.py` and `lrclib_submitter.py`. Limits/requirements: ADR 0007 §4.
+- `artwork.py`: Cover files (`folder.jpg`, `Artwork/`) written from the embedded pictures, a copy of the cover-file part of Tagwright's `pipeline/artwork.py` (no CLI); used by `bliss.py` (`restore_artwork`). SPEC.md bliss section, ADR 0005 §1.
+- `check_artwork_sync.py`: Fails when `artwork.py` has drifted from Tagwright's `pipeline/artwork.py` (default `../tagwright`; run it after changing either).
 - `check_docs.py`: Checks that `lrc_fix.py`'s flags and dependency pins match `README-lrc_fix.md` and `SPEC.md` (no config needed).
 - `log.py`: Central structured logging (`structlog`).
 - `SPEC.md`: Full CLI, API, tag contract, and web UI specification.

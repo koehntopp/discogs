@@ -3,6 +3,7 @@
 # dependencies = [
 #   "structlog",
 #   "mutagen",
+#   "pillow",
 #   "pathvalidate",
 #   "unidecode",
 #   "python-slugify",
@@ -24,13 +25,15 @@ _config_dir = os.environ.get("CONFIG_DIR")
 if _config_dir and _config_dir not in sys.path:
     sys.path.insert(0, _config_dir)
 
+from mutagen import MutagenError
 from mutagen.flac import FLAC
 from mutagen.mp3 import MP3
 from pathvalidate import sanitize_filename
 from slugify import slugify
 
+import artwork
 from config import flacroot, mp3root
-from disc_layout import is_disc_dir
+from disc_layout import album_root, is_album_dir, is_disc_dir
 from log import logger, success
 from scan_progress import scan_progress
 
@@ -205,6 +208,9 @@ def _nfd(text: str) -> str:
     return unicodedata.normalize("NFD", text)
 
 
+# Album folders that received files in this run: their cover files are restored at the end.
+_touched: set[str] = set()
+
 # Directories renamed in this run (old full path -> new), so later files still lying under the
 # old spelling are found; and the first spelling seen for each case-folded album directory.
 _renamed: dict[str, str] = {}
@@ -308,6 +314,7 @@ def move_flac_file(
 
     # Create target directory if it doesn't exist
     os.makedirs(target_path, exist_ok=True)
+    _touched.add(album_root(target_path))
 
     if _nfd(source_file) == _nfd(target_fullname):
         return renamed
@@ -478,6 +485,10 @@ def removedirs(rootdir: str) -> None:
         dir_path = Path(root)
         if dir_path == Path(rootdir):
             continue  # never remove the root itself
+        if dir_path.name == "Artwork" and (
+            list(dir_path.parent.rglob("*.flac")) or list(dir_path.parent.rglob("*.mp3"))
+        ):
+            continue  # the cover files of an album that is still there (restore_artwork)
         if list(dir_path.rglob("*.flac")) or list(dir_path.rglob("*.mp3")):
             continue
         # Skip directories the SMB server is already cleaning up
@@ -505,6 +516,33 @@ def removedirs(rootdir: str) -> None:
                     logger.error(f"Could not remove directory {dir_path}: {err}")
 
     logger.info("Done.")
+
+
+def restore_artwork(root: str, full: bool = False) -> None:
+    """Write the cover files (``folder.jpg``, ``Artwork/``) that albums under root are missing.
+
+    bliss.py is the command line version of Tagwright: like Tagwright's watcher it derives the files
+    from the pictures embedded in the FLACs (``artwork.py``, a copy of Tagwright's artwork code) and
+    never overwrites an existing file. Albums that received files in this run are checked; with
+    ``full`` every album under root. An album that already has them all is not read.
+
+    Args:
+        root: Library root.
+        full: Check every album instead of only those touched in this run.
+    """
+    if full:
+        albums = {album_root(d) for d, dirs, files in os.walk(root) if is_album_dir(dirs, files)}
+    else:
+        albums = {a for a in _touched if os.path.isdir(a)}
+    restored = 0
+    for album in sorted(albums):
+        try:
+            if artwork.restore(Path(album)):
+                restored += 1
+        except (MutagenError, OSError, ValueError) as e:
+            logger.error(f"Could not restore the cover files of {album}: {e}")
+    if restored:
+        success(f"Restored cover files for {restored} album(s)")
 
 
 def checkMP3() -> None:
@@ -676,18 +714,21 @@ def main() -> None:
     if args.directory:
         ingestfiles(args.directory)
         removedirs(args.directory)
+        restore_artwork(flacroot)
         return
 
     # If --ingest is specified, use it
     if args.ingest:
         ingestfiles(args.ingest)
         removedirs(args.ingest)
+        restore_artwork(flacroot)
         return
 
     # If --full is specified, do a recursive scan of flacroot
     if args.full:
         movefiles(flacroot, full=True)
         removedirs(flacroot)
+        restore_artwork(flacroot, full=True)
         return
 
     # Run selected operations
@@ -699,6 +740,7 @@ def main() -> None:
     # If no arguments provided, default to root-only scan
     if not any(vars(args).values()):
         movefiles(flacroot, full=False)
+        restore_artwork(flacroot)
         return
 
 
