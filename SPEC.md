@@ -392,6 +392,35 @@ Paths are compared case-sensitively (after NFD normalisation): a folder or file 
 
 ---
 
+### `mp3sync.py` — Fast FLAC to MP3 mirror sync
+
+**Purpose:** Sync a FLAC library into an MP3 mirror with source and destination given as parameters, focused on sync speed. The speed-focused sibling of `bliss.py --mp3`: same encoding, no tags, no artwork, no config roots, parallel transcoding.
+
+**Usage:**
+
+```
+uv run mp3sync.py SOURCE DEST [--jobs N] [--no-prune] [--force] [--dry-run]
+```
+
+| Flag / Argument | Description |
+|-----------------|-------------|
+| `SOURCE`        | FLAC library root; scanned recursively for `*.flac`. |
+| `DEST`          | MP3 mirror root. A FLAC at `<SOURCE>/<rel>` maps to `<DEST>/<rel>` with the suffix swapped to `.mp3`; the directory structure is mirrored exactly as it is on disk (organise with `bliss.py` first). |
+| `--jobs N`      | Parallel ffmpeg workers (default 8). |
+| `--no-prune`    | Keep MP3s that have no FLAC counterpart (additive-only run). |
+| `--force`       | Re-transcode even when the MP3 exists. |
+| `--dry-run`     | Report what would be created/deleted, change nothing. |
+
+**Sync behaviour:** two directory walks (source and destination), then set arithmetic on NFD-normalised relative paths decides what to do. Existing MP3s are skipped without being read; missing ones are transcoded with `ffmpeg -codec:a libmp3lame -qscale:a 2` (LAME VBR q2, ~190 kbps, as `bliss.py`) by up to `--jobs` concurrent workers in a thread pool. MP3s under `DEST` without a FLAC counterpart are deleted by default, and directories left empty are removed; `--no-prune` keeps them. Transcodes go to `<stem>.tmp<pid>.mp3` and are moved into place with `os.replace()`, so an interrupted run never leaves a half-written MP3 that counts as complete; a leftover `.tmp<pid>.mp3` has no FLAC counterpart and is removed by the prune walk.
+
+**Tags read:** none (paths only). **Tags written:** none.
+
+**External tools:** `ffmpeg` with `libmp3lame` (required; checked at startup).
+
+**Dependencies:** `rich`, `structlog` (via `log.py` / `scan_progress.py`).
+
+---
+
 ### `nzbfix.py` — Post-download pipeline
 
 **Purpose:** Run the full enrichment pipeline on a newly downloaded/ripped album directory.
